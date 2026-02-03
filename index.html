@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikasi Admin Operasional (Final)</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--p:#1e293b;--a:#2563eb;--bg:#f1f5f9;--c:#ffffff}
+body{margin:0;font-family:Segoe UI,Arial;background:var(--bg)}
+header{background:var(--p);color:#fff;padding:16px;font-size:18px}
+nav{display:flex;gap:8px;background:#0f172a;padding:10px;flex-wrap:wrap}
+nav button{background:none;border:none;color:#cbd5f5;cursor:pointer;font-size:13px}
+nav button.active{color:#fff;font-weight:600}
+.container{padding:20px}
+.card{background:var(--c);padding:16px;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.08);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+input,select{padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-size:13px}
+button.primary{background:var(--a);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+button.warn{background:#f59e0b;color:#fff;border:none;padding:6px 10px;border-radius:6px}
+button.danger{background:#dc2626;color:#fff;border:none;padding:6px 10px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left;vertical-align:top}
+th{background:#f8fafc}
+.status{padding:3px 8px;border-radius:20px;font-size:11px;color:#fff;display:inline-block}
+.s-blm{background:#64748b}
+.s-proses{background:#f59e0b}
+.s-selesai{background:#16a34a}
+small{color:#64748b}
+@media(max-width:600px){table{font-size:11px}}
+</style>
+</head>
+<body>
+<header>📊 Aplikasi Admin Operasional</header>
+<nav>
+<button onclick="show('dash')" class="active">Dashboard</button>
+<button onclick="show('kar')">Karyawan</button>
+<button onclick="show('resign')">Resign</button>
+<button onclick="show('penempatan')">Penempatan</button>
+<button onclick="show('seragam')">Seragam</button>
+<button onclick="show('sp')">Surat Peringatan</button>
+</nav>
+<div class="container">
+
+<!-- DASHBOARD -->
+<section id="dash">
+<div class="grid">
+<div class="card"><h3>Total Karyawan Aktif</h3><h1 id="dTotal">0</h1></div>
+<div class="card"><h3>Total Resign</h3><h1 id="dResign">0</h1></div>
+</div>
+<div class="card"><canvas id="chart"></canvas></div>
+</section>
+
+<!-- KARYAWAN -->
+<section id="kar" style="display:none">
+<div class="card">
+<h3>Data Karyawan</h3>
+<input placeholder="Cari karyawan..." oninput="filterTable('tblKar',this.value)">
+<div class="grid">
+<input id="k_nama" placeholder="Nama">
+<input id="k_nik" placeholder="NIK">
+<input id="k_tmt" type="date">
+<input id="k_ttl" placeholder="Tempat / Tgl Lahir">
+<input id="k_alamat" placeholder="Alamat">
+<input id="k_outlet" placeholder="Outlet">
+<button class="primary" onclick="saveKar()">Simpan</button>
+</div>
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Nama</th><th>NIK</th><th>TMT</th><th>TTL</th><th>Alamat</th><th>Outlet</th><th>Aksi</th></tr></thead>
+<tbody id="tblKar"></tbody>
+</table>
+</div>
+</section>
+
+<!-- RESIGN -->
+<section id="resign" style="display:none">
+<div class="card">
+<h3>Form Resign Lengkap</h3>
+<p style="font-size:12px;color:#64748b">Tanggal kosong = Belum diajukan | Tanggal diisi = Dalam proses | Lewat tanggal = Selesai</p>
+<div class="grid">
+<input id="r_nama" placeholder="Nama">
+<input id="r_outlet" placeholder="Outlet">
+<input id="r_resign" type="date">
+<input id="r_paklaring" type="date">
+<input id="r_depo" type="date">
+<input id="r_bpjs" type="date">
+<button class="primary" onclick="saveResign()">Simpan</button>
+</div>
+</div>
+<div class="card">
+<input placeholder="Cari resign..." oninput="filterTable('tblResign',this.value)">
+<table>
+<thead><tr><th>Nama</th><th>Outlet</th><th>Paklaring</th><th>Deposito</th><th>BPJS</th><th>Aksi</th></tr></thead>
+<tbody id="tblResign"></tbody>
+</table>
+</div>
+</section>
+
+<!-- PENEMPATAN -->
+<section id="penempatan" style="display:none">
+<div class="card">
+<h3>Penempatan Karyawan</h3>
+<input placeholder="Cari penempatan..." oninput="filterTable('tblPenempatan',this.value)">
+<div class="grid">
+<input id="p_nama" placeholder="Nama">
+<input id="p_outlet" placeholder="Outlet">
+<input id="p_tgl" type="date">
+<button class="primary" onclick="savePenempatan()">Simpan</button>
+</div>
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Nama</th><th>Outlet</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+<tbody id="tblPenempatan"></tbody>
+</table>
+</div>
+</section>
+
+<!-- SERAGAM -->
+<section id="seragam" style="display:none">
+<div class="card">
+<h3>Pengambilan Seragam</h3>
+<input placeholder="Cari seragam..." oninput="filterTable('tblSeragam',this.value)">
+<div class="grid">
+<input id="s_nama" placeholder="Nama">
+<input id="s_tgl" type="date">
+<input id="s_ambil" placeholder="Seragam diambil">
+<input id="s_sisa" placeholder="Seragam belum diambil">
+<button class="primary" onclick="saveSeragam()">Simpan</button>
+</div>
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Nama</th><th>Tanggal</th><th>Diambil</th><th>Sisa</th><th>Aksi</th></tr></thead>
+<tbody id="tblSeragam"></tbody>
+</table>
+</div>
+</section>
+
+<!-- SURAT PERINGATAN -->
+<section id="sp" style="display:none">
+<div class="card">
+<h3>Surat Peringatan (SP)</h3>
+<input placeholder="Cari SP..." oninput="filterTable('tblSP',this.value)">
+<div class="grid">
+<input id="sp_nama" placeholder="Nama">
+<input id="sp_ke" placeholder="SP Ke-">
+<input id="sp_outlet" placeholder="Outlet">
+<input id="sp_tgl" type="date">
+<button class="primary" onclick="saveSP()">Simpan</button>
+</div>
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Nama</th><th>SP Ke</th><th>Outlet</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+<tbody id="tblSP"></tbody>
+</table>
+</div>
+</section>
+
+</div>
+
+<script>
+let kar=JSON.parse(localStorage.kar||'[]');
+let resign=JSON.parse(localStorage.resign||'[]');
+let penempatan=JSON.parse(localStorage.penempatan||'[]');
+let seragam=JSON.parse(localStorage.seragam||'[]');
+let sp=JSON.parse(localStorage.sp||'[]');
+let editKar=null,editRes=null,editPen=null,editSer=null,editSP=null;
+
+function uid(){return Date.now()+Math.random()}
+function show(id){document.querySelectorAll('section').forEach(s=>s.style.display='none');document.getElementById(id).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));event.target.classList.add('active')}
+function filterTable(id,q){q=q.toLowerCase();document.querySelectorAll('#'+id+' tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none')}
+function persist(){localStorage.kar=JSON.stringify(kar);localStorage.resign=JSON.stringify(resign);localStorage.penempatan=JSON.stringify(penempatan);localStorage.seragam=JSON.stringify(seragam);localStorage.sp=JSON.stringify(sp);render()}
+
+function status(t){if(!t)return `<span class="status s-blm">Belum diajukan</span><br><small>-</small>`;const today=new Date().toISOString().slice(0,10);if(t<today)return `<span class="status s-selesai">Selesai</span><br><small>${t}</small>`;return `<span class="status s-proses">Dalam proses</span><br><small>${t}</small>`}
+
+function saveKar(){const d={id:editKar||uid(),nama:k_nama.value,nik:k_nik.value,tmt:k_tmt.value,ttl:k_ttl.value,alamat:k_alamat.value,outlet:k_outlet.value};if(!d.nama)return;editKar?kar=kar.map(x=>x.id===editKar?d:x):kar.push(d);editKar=null;document.querySelectorAll('#kar input').forEach(i=>i.value='');persist()}
+function editK(id){const d=kar.find(x=>x.id===id);editKar=id;k_nama.value=d.nama;k_nik.value=d.nik;k_tmt.value=d.tmt;k_ttl.value=d.ttl;k_alamat.value=d.alamat;k_outlet.value=d.outlet}
+function delK(id){if(confirm('Hapus karyawan?')){kar=kar.filter(x=>x.id!==id);persist()}}
+
+function saveResign(){const d={id:editRes||uid(),nama:r_nama.value,outlet:r_outlet.value,resign:r_resign.value,p:r_paklaring.value,d:r_depo.value,b:r_bpjs.value};if(!d.nama||!d.resign)return;editRes?resign=resign.map(x=>x.id===editRes?d:x):resign.push(d);editRes=null;document.querySelectorAll('#resign input').forEach(i=>i.value='');persist()}
+function editR(id){const d=resign.find(x=>x.id===id);editRes=id;r_nama.value=d.nama;r_outlet.value=d.outlet;r_resign.value=d.resign;r_paklaring.value=d.p||'';r_depo.value=d.d||'';r_bpjs.value=d.b||''}
+function delR(id){if(confirm('Hapus data resign?')){resign=resign.filter(x=>x.id!==id);persist()}}
+
+function savePenempatan(){const d={id:editPen||uid(),nama:p_nama.value,outlet:p_outlet.value,tgl:p_tgl.value};if(!d.nama)return;editPen?penempatan=penempatan.map(x=>x.id===editPen?d:x):penempatan.push(d);editPen=null;document.querySelectorAll('#penempatan input').forEach(i=>i.value='');persist()}
+function editPenempatan(id){const d=penempatan.find(x=>x.id===id);editPen=id;p_nama.value=d.nama;p_outlet.value=d.outlet;p_tgl.value=d.tgl}
+function delPenempatan(id){if(confirm('Hapus penempatan?')){penempatan=penempatan.filter(x=>x.id!==id);persist()}}
+
+function saveSeragam(){const d={id:editSer||uid(),nama:s_nama.value,tgl:s_tgl.value,ambil:s_ambil.value,sisa:s_sisa.value};if(!d.nama)return;editSer?seragam=seragam.map(x=>x.id===editSer?d:x):seragam.push(d);editSer=null;document.querySelectorAll('#seragam input').forEach(i=>i.value='');persist()}
+function editSeragam(id){const d=seragam.find(x=>x.id===id);editSer=id;s_nama.value=d.nama;s_tgl.value=d.tgl;s_ambil.value=d.ambil;s_sisa.value=d.sisa}
+function delSeragam(id){if(confirm('Hapus data seragam?')){seragam=seragam.filter(x=>x.id!==id);persist()}}
+
+function saveSP(){const d={id:editSP||uid(),nama:sp_nama.value,ke:sp_ke.value,outlet:sp_outlet.value,tgl:sp_tgl.value};if(!d.nama)return;editSP?sp=sp.map(x=>x.id===editSP?d:x):sp.push(d);editSP=null;document.querySelectorAll('#sp input').forEach(i=>i.value='');persist()}
+function editSPData(id){const d=sp.find(x=>x.id===id);editSP=id;sp_nama.value=d.nama;sp_ke.value=d.ke;sp_outlet.value=d.outlet;sp_tgl.value=d.tgl}
+function delSP(id){if(confirm('Hapus SP?')){sp=sp.filter(x=>x.id!==id);persist()}}
+
+function render(){
+tblKar.innerHTML=kar.map(x=>`<tr><td>${x.nama}</td><td>${x.nik}</td><td>${x.tmt}</td><td>${x.ttl}</td><td>${x.alamat}</td><td>${x.outlet}</td><td><button class='warn' onclick='editK(${x.id})'>Edit</button> <button class='danger' onclick='delK(${x.id})'>Hapus</button></td></tr>`).join('');
+tblResign.innerHTML=resign.map(x=>`<tr><td>${x.nama}</td><td>${x.outlet}</td><td>${status(x.p)}</td><td>${status(x.d)}</td><td>${status(x.b)}</td><td><button class='warn' onclick='editR(${x.id})'>Edit</button> <button class='danger' onclick='delR(${x.id})'>Hapus</button></td></tr>`).join('');
+tblPenempatan.innerHTML=penempatan.map(x=>`<tr><td>${x.nama}</td><td>${x.outlet}</td><td>${x.tgl}</td><td><button class='warn' onclick='editPenempatan(${x.id})'>Edit</button> <button class='danger' onclick='delPenempatan(${x.id})'>Hapus</button></td></tr>`).join('');
+tblSeragam.innerHTML=seragam.map(x=>`<tr><td>${x.nama}</td><td>${x.tgl}</td><td>${x.ambil}</td><td>${x.sisa}</td><td><button class='warn' onclick='editSeragam(${x.id})'>Edit</button> <button class='danger' onclick='delSeragam(${x.id})'>Hapus</button></td></tr>`).join('');
+tblSP.innerHTML=sp.map(x=>`<tr><td>${x.nama}</td><td>${x.ke}</td><td>${x.outlet}</td><td>${x.tgl}</td><td><button class='warn' onclick='editSPData(${x.id})'>Edit</button> <button class='danger' onclick='delSP(${x.id})'>Hapus</button></td></tr>`).join('');
+
+dTotal.innerText=kar.length;dResign.innerText=resign.length;chart.data.datasets[0].data=[kar.length,resign.length];chart.update();}
+
+const chart=new Chart(document.getElementById('chart'),{type:'bar',data:{labels:['Aktif','Resign'],datasets:[{data:[0,0]}]}});
+render();
+</script>
+</body>
+</html>
